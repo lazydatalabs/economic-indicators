@@ -1,14 +1,101 @@
-# Overview & Theory
-PPE with respect to supply chain components of organizations has benefits in amortization, depreciation, and taxes. 
+# finlit — learn finance by reading real filings
 
-In industries involved in industialization (energy, infrastructure, aggriculture) there are short lived benefit for shareholders, equivalent to the potential loss incurred from r&d risk.core technology
-should last, however, global supply hain shortages indicate a dependence on legacy equipment, external dependencies, and poorly informed decisions.
+`finlit` is an open-source, **zero-dependency** Python tool for learning the
+basics of financial statements. Point it at a public company and, instead of a
+wall of numbers, you get a **narrated** quarterly statement: every line labelled
+with what it means, and the basic ratios computed and explained.
 
-DOT, BLS, EIA, FRED, NOVA and other services are complimentary in identifying bottlenecks in conversion of raw mats to usable product *already* purchased by a consumer. All other 
-# Requirements
+It's built as a *learning* tool first. The code is standard-library only and
+reads top to bottom, so you can follow exactly how a filing becomes an insight.
 
-# Architecture
+> **Data source:** [SEC EDGAR](https://www.sec.gov/edgar)'s free `companyfacts`
+> API — no API key, openly licensed, already structured (no PDF scraping).
 
-# CI / CD
+## What milestone 1 does
 
+- **Pulls the last N quarters of a company's P&L** (income statement) from EDGAR.
+- **Puts a definition on every line** — revenue, COGS, gross profit, operating
+  income, net income, EPS… so you learn the vocabulary as you read.
+- **Explains the numbers** with the basic **liquidity** ratios — current, quick
+  (acid-test), cash, and working capital — each with its formula and a plain
+  reading of what it's telling you.
+- **Exports tidy CSVs for Tableau** — one row per observation (long format), so
+  Tableau can pivot and filter without reshaping.
 
+## Install
+
+```bash
+pip install -e .
+# SEC asks automated clients to identify themselves — set a contact:
+export FINLIT_USER_AGENT="yourname youremail@example.com"
+```
+
+## Use
+
+```bash
+finlit describe APD              # 2-quarter annotated P&L + liquidity ratios
+finlit describe XOM --quarters 4 # ExxonMobil, last 4 quarters
+finlit ratios APD                # just the liquidity ratios, explained
+finlit export APD --out ./data   # write apd_statements.csv + apd_ratios.csv for Tableau
+finlit glossary                  # print the term definitions on their own
+```
+
+Or from Python:
+
+```python
+from finlit import fetch_company, income_statement, liquidity_ratios
+
+company = fetch_company("APD")
+pnl = income_statement(company, quarters=2)
+for line in pnl.lines:
+    print(line.label, "→", line.definition)
+for ratio in liquidity_ratios(pnl):
+    print(ratio.name, ratio.values)
+```
+
+## A note on helium-niche companies
+
+Most **pure-play** helium juniors (Royal Helium, First Helium, Avanti, Renergen,
+Desert Mountain) file on the TSXV / ASX / JSE — **not** the SEC — so they aren't
+in EDGAR's structured feed. The SEC-filed names with a real helium business are
+the diversified ones: **Air Products (APD)**, **Linde (LIN)**, and **ExxonMobil
+(XOM)** (which runs the large LaBarge, WY helium facility). The tool works for
+any ticker, so if you have a specific SEC-registered filer in mind, point it there.
+
+## Project layout
+
+| Module | Job |
+| --- | --- |
+| `edgar.py` | Talk to EDGAR: ticker → CIK → the full `companyfacts` blob. |
+| `concepts.py` | The curated vocabulary — each line's XBRL tags + plain-English definition. |
+| `statements.py` | Turn messy XBRL into a tidy quarter-by-quarter P&L. |
+| `ratios.py` | The liquidity ratios, with formulas and readings. |
+| `export.py` | Tidy/long CSV output for Tableau. |
+| `cli.py` | The `finlit` command line. |
+
+## Where this is heading
+
+Milestone 1 is the foundation for a larger, AI-driven research tool that maps a
+**market** → its **players**, **consumers**, **gaps**, and **trajectories**. The
+same statement-reading engine, pointed at many companies and cross-referenced
+against public macro sources (FRED, BLS, EIA, DOT), is how you get there.
+
+Likely next milestones:
+
+1. **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency.
+2. **Trends & patterns** — quarter-over-quarter and year-over-year growth,
+   flagged automatically.
+3. **Simple forecasts** — clearly-labelled, naive trailing-growth projections
+   (for learning what a forecast *is*, not for trading).
+4. **Peer comparison** — line up several companies in a sector side by side.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest          # offline tests — they use a fixture, no network required
+```
+
+## License
+
+Apache-2.0 (see `LICENSE`).

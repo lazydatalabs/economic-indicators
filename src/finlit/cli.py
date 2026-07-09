@@ -1,0 +1,140 @@
+"""The `finlit` command line — the learning surface.
+
+    finlit describe APD              # 2-quarter P&L with a definition on every line
+    finlit describe XOM --quarters 4
+    finlit ratios APD                # liquidity ratios, explained
+    finlit export APD --out ./data   # tidy CSVs for Tableau
+    finlit glossary                  # just the vocabulary
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from typing import Optional
+
+from .concepts import INCOME_STATEMENT, BALANCE_SHEET
+from .edgar import EdgarError, fetch_company
+from .export import write_ratios_csv, write_statement_csv
+from .ratios import liquidity_ratios
+from .statements import IncomeStatement, income_statement
+
+
+_LABEL_W = 32   # width of the line-item label column
+_COL_W = 18     # width of each period's number column
+
+
+def _fmt(value: Optional[float]) -> str:
+    if value is None:
+        return f"{'—':>{_COL_W}}"
+    if abs(value) < 1000:          # per-share figures like EPS
+        return f"{value:>{_COL_W},.2f}"
+    return f"{value:>{_COL_W},.0f}"
+
+
+def _print_statement(stmt: IncomeStatement) -> None:
+    cols = stmt.periods
+    print(f"\n{stmt.company.name}  ({stmt.company.ticker}, CIK {stmt.company.cik})")
+    if not cols:
+        print("  No quarterly data found on EDGAR for this filer.")
+        return
+    header = " " * _LABEL_W + "".join(f"{c.isoformat():>{_COL_W}}" for c in cols)
+    print("\nINCOME STATEMENT (P&L)  — figures as reported (USD)")
+    print(header)
+    print(" " * _LABEL_W + "-" * (_COL_W * len(cols)))
+    for line in stmt.lines:
+        cells = "".join(_fmt(line.values.get(c)) for c in cols)
+        print(f"{line.label:<{_LABEL_W}}{cells}")
+        print(f"    ↳ {line.definition}")
+
+
+def _print_ratios(stmt: IncomeStatement) -> None:
+    print("\nLIQUIDITY — can it pay its near-term bills? (from the balance sheet)")
+    for ratio in liquidity_ratios(stmt):
+        print(f"\n  {ratio.name}   [{ratio.formula}]")
+        print(f"      {ratio.definition}")
+        for period in stmt.periods:
+            print(f"        {period.isoformat()}:  {ratio.reading(period)}")
+
+
+def _cmd_describe(args: argparse.Namespace) -> int:
+    stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
+    _print_statement(stmt)
+    if not args.no_ratios:
+        _print_ratios(stmt)
+    return 0
+
+
+def _cmd_ratios(args: argparse.Namespace) -> int:
+    stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
+    print(f"\n{stmt.company.name}  ({stmt.company.ticker})")
+    _print_ratios(stmt)
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
+    os.makedirs(args.out, exist_ok=True)
+    base = stmt.company.ticker.lower()
+    stmt_path = os.path.join(args.out, f"{base}_statements.csv")
+    ratios_path = os.path.join(args.out, f"{base}_ratios.csv")
+    with open(stmt_path, "w", newline="") as fh:
+        n1 = write_statement_csv(stmt, fh)
+    with open(ratios_path, "w", newline="") as fh:
+        n2 = write_ratios_csv(stmt, liquidity_ratios(stmt), fh)
+    print(f"Wrote {n1} statement rows -> {stmt_path}")
+    print(f"Wrote {n2} ratio rows     -> {ratios_path}")
+    print("Both are tidy/long CSVs — open directly in Tableau.")
+    return 0
+
+
+def _cmd_glossary(args: argparse.Namespace) -> int:
+    for section, concepts in (("INCOME STATEMENT", INCOME_STATEMENT),
+                              ("BALANCE SHEET", BALANCE_SHEET)):
+        print(f"\n{section}")
+        for c in concepts:
+            print(f"\n  {c.label}")
+            print(f"    {c.definition}")
+    return 0
+
+
+def main(argv: Optional[list] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="finlit",
+        description="Learn finance by reading real quarterly filings from SEC EDGAR.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def add_ticker(p, quarters_default=2):
+        p.add_argument("ticker", help="Stock ticker, e.g. APD, LIN, XOM")
+        p.add_argument("-q", "--quarters", type=int, default=quarters_default,
+                       help="How many recent quarters (default %(default)s)")
+
+    d = sub.add_parser("describe", help="Annotated P&L + liquidity ratios")
+    add_ticker(d)
+    d.add_argument("--no-ratios", action="store_true", help="Statement only")
+    d.set_defaults(func=_cmd_describe)
+
+    r = sub.add_parser("ratios", help="Just the liquidity ratios, explained")
+    add_ticker(r)
+    r.set_defaults(func=_cmd_ratios)
+
+    e = sub.add_parser("export", help="Write tidy CSVs for Tableau")
+    add_ticker(e)
+    e.add_argument("--out", default="./data", help="Output directory (default %(default)s)")
+    e.set_defaults(func=_cmd_export)
+
+    g = sub.add_parser("glossary", help="Print the term definitions")
+    g.set_defaults(func=_cmd_glossary)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except EdgarError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
