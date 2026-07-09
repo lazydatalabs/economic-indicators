@@ -6,6 +6,7 @@ from datetime import date
 
 import pytest
 
+from finlit import edgar
 from finlit.edgar import Company
 from finlit.statements import income_statement
 from finlit.ratios import liquidity_ratios
@@ -75,6 +76,21 @@ def test_statement_csv_is_tidy(company, tmp_path):
         "ticker", "company", "statement", "line_item",
         "definition", "period_end", "value",
     ]
+
+
+def test_dotenv_loads_when_env_unset(tmp_path, monkeypatch):
+    monkeypatch.delenv("FINLIT_USER_AGENT", raising=False)
+    (tmp_path / ".env").write_text('FINLIT_USER_AGENT="Tester test@example.com"\n')
+    monkeypatch.chdir(tmp_path)
+    assert edgar._user_agent() == "Tester test@example.com"
+
+
+def test_real_env_overrides_dotenv(tmp_path, monkeypatch):
+    # An explicit environment variable must win over the .env file.
+    monkeypatch.setenv("FINLIT_USER_AGENT", "Real real@example.com")
+    (tmp_path / ".env").write_text('FINLIT_USER_AGENT="Dotenv dotenv@example.com"\n')
+    monkeypatch.chdir(tmp_path)
+    assert edgar._user_agent() == "Real real@example.com"
 
 
 def test_missing_data_yields_none_not_crash(company):

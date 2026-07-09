@@ -26,8 +26,15 @@ reads top to bottom, so you can follow exactly how a filing becomes an insight.
 
 ```bash
 pip install -e .
-# SEC asks automated clients to identify themselves — set a contact:
+```
+
+SEC asks automated clients to identify themselves with a contact. Set it either
+way — an env var, or a gitignored `.env` file (which the tool auto-loads):
+
+```bash
 export FINLIT_USER_AGENT="yourname youremail@example.com"
+# — or —
+cp .env.example .env      # then edit .env; it is gitignored, never committed
 ```
 
 ## Use

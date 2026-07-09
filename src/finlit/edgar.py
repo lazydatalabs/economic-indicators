@@ -53,7 +53,36 @@ class Company:
         return self.facts.get("facts", {}).get("us-gaap", {})
 
 
+def _load_dotenv() -> None:
+    """Populate os.environ from a `.env` file if one exists (searching upward).
+
+    Keeps your SEC contact out of git: put FINLIT_USER_AGENT in a `.env` file
+    (which `.gitignore` excludes) instead of committing it. Zero-dependency —
+    a real KEY=VALUE parser in ~10 lines, no python-dotenv needed. Existing
+    environment variables always win, so an explicit `export` still overrides.
+    """
+    directory = os.getcwd()
+    while True:
+        candidate = os.path.join(directory, ".env")
+        if os.path.isfile(candidate):
+            with open(candidate, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    key, _, value = line.partition("=")
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    os.environ.setdefault(key, value)  # don't clobber real env
+            return
+        parent = os.path.dirname(directory)
+        if parent == directory:  # reached filesystem root
+            return
+        directory = parent
+
+
 def _user_agent() -> str:
+    _load_dotenv()
     return os.environ.get("FINLIT_USER_AGENT", "").strip() or DEFAULT_USER_AGENT
 
 

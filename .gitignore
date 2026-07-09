@@ -13,3 +13,9 @@ venv/
 /data/
 *_statements.csv
 *_ratios.csv
+
+# Secrets / local config — your SEC contact lives here, never in git.
+# (.env.example IS committed as a template.)
+.env
+.env.*
+!.env.example
