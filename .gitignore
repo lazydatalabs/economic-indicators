@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# finlit CSV exports (Tableau data) — generated, not source
+/data/
+*_statements.csv
+*_ratios.csv
+
+# Secrets / local config — your SEC contact lives here, never in git.
+# (.env.example IS committed as a template.)
+.env
+.env.*
+!.env.example

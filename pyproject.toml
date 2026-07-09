@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finlit"
+version = "0.1.0"
+description = "A learn-by-reading finance tool: pull an organization's quarterly statements from SEC EDGAR, annotate every line with plain-English definitions, and explain the basic ratios."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Ledger Lander" }]
+keywords = ["finance", "sec", "edgar", "xbrl", "financial-statements", "education"]
+
+# Intentionally ZERO third-party dependencies. Everything uses the Python
+# standard library so `pip install .` is trivial and every line is readable
+# for someone learning. (pandas/tableau come later, on the export side.)
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+finlit = "finlit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
