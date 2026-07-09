@@ -1,0 +1,51 @@
+# MILESTONES
+
+A sequenced roadmap. Each milestone should stay small, shippable, and useful for
+learning on its own. Check items off as they land.
+
+## ✅ Milestone 1 — Read one company's P&L (shipped)
+
+- [x] Pull quarterly income statement from SEC EDGAR (`companyfacts`, no API key)
+- [x] A plain-English **definition on every line**
+- [x] Basic **liquidity ratios** — current, quick, cash, working capital — explained
+- [x] **Tidy CSV export** for Tableau
+- [x] `finlit describe | ratios | export | glossary` CLI
+- [x] Offline test suite (fixture-based, no network)
+
+## 🔜 Milestone 2 — More ratios & margins
+
+- [ ] Profitability: gross / operating / net **margins**, ROE, ROA
+- [ ] Leverage: debt-to-equity, interest coverage
+- [ ] Efficiency: asset turnover, inventory turnover
+- [ ] Each with formula, definition, and a plain reading (as with liquidity)
+- [ ] Pull the balance-sheet + cash-flow concepts these need
+
+## 📈 Milestone 3 — Trends & patterns
+
+- [ ] Quarter-over-quarter and year-over-year growth per line
+- [ ] Auto-flag notable moves (margin compression, revenue acceleration, etc.)
+- [ ] Longer history (`--quarters 8/12`) with a compact trend view
+
+## 🔮 Milestone 4 — Simple forecasts
+
+- [ ] Naive trailing-growth projection of revenue / net income
+- [ ] Clearly labelled **educational, not investment advice**
+- [ ] Show the assumptions and the error band, not just a point estimate
+
+## 🏢 Milestone 5 — Peer & sector comparison
+
+- [ ] Line up several tickers side by side (e.g. APD vs LIN vs XOM)
+- [ ] Sector-relative ratio reading (what's "good" varies by industry)
+- [ ] Tidy multi-company CSV for Tableau dashboards
+
+## 🌐 Milestone 6 — Beyond EDGAR & macro cross-reference
+
+- [ ] Non-EDGAR data path for foreign filers (e.g. pure-play helium juniors)
+- [ ] Cross-reference macro sources: **FRED, BLS, EIA, DOT**
+- [ ] First cut of market mapping: players → consumers → gaps → trajectories
+
+---
+
+**How to use this file:** when you finish work, check the boxes, and if scope
+shifts, edit the milestone rather than letting the doc drift. `CLAUDE.md` points
+here as the source of truth for "what's next."
