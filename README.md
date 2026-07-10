@@ -16,9 +16,10 @@ reads top to bottom, so you can follow exactly how a filing becomes an insight.
 - **Pulls the last N quarters of a company's P&L** (income statement) from EDGAR.
 - **Puts a definition on every line** — revenue, COGS, gross profit, operating
   income, net income, EPS… so you learn the vocabulary as you read.
-- **Explains the numbers** with the basic **liquidity** ratios — current, quick
-  (acid-test), cash, and working capital — each with its formula and a plain
-  reading of what it's telling you.
+- **Explains the numbers** with four families of ratios — **liquidity**
+  (current, quick, cash, working capital), **profitability** (margins, ROE, ROA),
+  **leverage** (debt-to-equity, interest coverage), and **efficiency** (asset &
+  inventory turnover) — each with its formula and a plain reading.
 - **Exports tidy CSVs for Tableau** — one row per observation (long format), so
   Tableau can pivot and filter without reshaping.
 
@@ -40,10 +41,13 @@ cp .env.example .env      # then edit .env; it is gitignored, never committed
 ## Use
 
 ```bash
-finlit describe APD              # 2-quarter annotated P&L + liquidity ratios
-finlit describe XOM --quarters 4 # ExxonMobil, last 4 quarters
-finlit ratios APD                # just the liquidity ratios, explained
-finlit export APD --out ./data   # write apd_statements.csv + apd_ratios.csv for Tableau
+finlit describe APD              # 2-quarter annotated P&L + ratios
+finlit describe LIN --quarters 4 # Linde, last 4 quarters
+finlit ratios APD                # all four ratio families, explained
+finlit trends APD --quarters 8   # QoQ growth per line + notable moves
+finlit trends APD --yoy          # year-over-year instead
+finlit forecast APD --ahead 2    # naive trailing-growth projection (educational)
+finlit export APD --out ./data   # tidy CSVs (statements, ratios, growth) for Tableau
 finlit glossary                  # print the term definitions on their own
 ```
 
@@ -65,9 +69,15 @@ for ratio in liquidity_ratios(pnl):
 Most **pure-play** helium juniors (Royal Helium, First Helium, Avanti, Renergen,
 Desert Mountain) file on the TSXV / ASX / JSE — **not** the SEC — so they aren't
 in EDGAR's structured feed. The SEC-filed names with a real helium business are
-the diversified ones: **Air Products (APD)**, **Linde (LIN)**, and **ExxonMobil
-(XOM)** (which runs the large LaBarge, WY helium facility). The tool works for
-any ticker, so if you have a specific SEC-registered filer in mind, point it there.
+the diversified ones: **Air Products (APD)** and **Linde (LIN)**. The tool works
+for any ticker, so if you have a specific SEC-registered filer in mind, point it there.
+
+> ⚠️ **A ticker gotcha worth knowing:** EDGAR's ticker file maps a symbol to
+> whatever entity currently claims it, which isn't always the operating company.
+> `XOM`, for example, now resolves to *ExxonMobil Holdings Corp* — a holding
+> entity with no XBRL financials — rather than the operating company, so
+> `finlit describe XOM` comes back empty. When a well-known ticker returns no
+> data, this is usually why.
 
 ## Project layout
 
@@ -87,14 +97,13 @@ Milestone 1 is the foundation for a larger, AI-driven research tool that maps a
 same statement-reading engine, pointed at many companies and cross-referenced
 against public macro sources (FRED, BLS, EIA, DOT), is how you get there.
 
-Likely next milestones:
+Likely next milestones (see `MILESTONES.md`):
 
-1. **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency.
-2. **Trends & patterns** — quarter-over-quarter and year-over-year growth,
-   flagged automatically.
-3. **Simple forecasts** — clearly-labelled, naive trailing-growth projections
+1. ✅ **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency.
+2. ✅ **Trends & patterns** — QoQ / YoY growth per line, flagged automatically.
+3. ✅ **Simple forecasts** — clearly-labelled, naive trailing-growth projections
    (for learning what a forecast *is*, not for trading).
-4. **Peer comparison** — line up several companies in a sector side by side.
+4. **Peer comparison** — line up several companies in a sector side by side. *(next)*
 
 ## Development
 

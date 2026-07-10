@@ -161,6 +161,28 @@ BALANCE_SHEET: List[Concept] = [
         ["LiabilitiesCurrent"],
         "instant",
     ),
+    Concept(
+        "total_assets", "Total Assets",
+        "Everything the company owns — current assets plus long-term assets like plant "
+        "and equipment. The base for return-on-assets and asset-turnover.",
+        ["Assets"],
+        "instant",
+    ),
+    Concept(
+        "total_liabilities", "Total Liabilities",
+        "Everything the company owes — current bills plus long-term debt. Total assets "
+        "minus total liabilities is shareholders' equity.",
+        ["Liabilities"],
+        "instant",
+    ),
+    Concept(
+        "equity", "Shareholders' Equity",
+        "What would be left for owners after paying every liability: assets − liabilities. "
+        "The base for return-on-equity and debt-to-equity.",
+        ["StockholdersEquity",
+         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+        "instant",
+    ),
 ]
 
 
