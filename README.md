@@ -16,9 +16,10 @@ reads top to bottom, so you can follow exactly how a filing becomes an insight.
 - **Pulls the last N quarters of a company's P&L** (income statement) from EDGAR.
 - **Puts a definition on every line** — revenue, COGS, gross profit, operating
   income, net income, EPS… so you learn the vocabulary as you read.
-- **Explains the numbers** with the basic **liquidity** ratios — current, quick
-  (acid-test), cash, and working capital — each with its formula and a plain
-  reading of what it's telling you.
+- **Explains the numbers** with four families of ratios — **liquidity**
+  (current, quick, cash, working capital), **profitability** (margins, ROE, ROA),
+  **leverage** (debt-to-equity, interest coverage), and **efficiency** (asset &
+  inventory turnover) — each with its formula and a plain reading.
 - **Exports tidy CSVs for Tableau** — one row per observation (long format), so
   Tableau can pivot and filter without reshaping.
 
@@ -40,9 +41,9 @@ cp .env.example .env      # then edit .env; it is gitignored, never committed
 ## Use
 
 ```bash
-finlit describe APD              # 2-quarter annotated P&L + liquidity ratios
+finlit describe APD              # 2-quarter annotated P&L + ratios
 finlit describe XOM --quarters 4 # ExxonMobil, last 4 quarters
-finlit ratios APD                # just the liquidity ratios, explained
+finlit ratios APD                # all four ratio families, explained
 finlit export APD --out ./data   # write apd_statements.csv + apd_ratios.csv for Tableau
 finlit glossary                  # print the term definitions on their own
 ```
@@ -87,9 +88,9 @@ Milestone 1 is the foundation for a larger, AI-driven research tool that maps a
 same statement-reading engine, pointed at many companies and cross-referenced
 against public macro sources (FRED, BLS, EIA, DOT), is how you get there.
 
-Likely next milestones:
+Likely next milestones (see `MILESTONES.md`):
 
-1. **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency.
+1. ✅ **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency. *(done)*
 2. **Trends & patterns** — quarter-over-quarter and year-over-year growth,
    flagged automatically.
 3. **Simple forecasts** — clearly-labelled, naive trailing-growth projections

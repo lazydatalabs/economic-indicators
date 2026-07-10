@@ -17,7 +17,14 @@ Typical use::
 
 from .edgar import Company, fetch_company
 from .statements import IncomeStatement, StatementLine, income_statement
-from .ratios import RatioResult, liquidity_ratios
+from .ratios import (
+    RatioResult,
+    liquidity_ratios,
+    profitability_ratios,
+    leverage_ratios,
+    efficiency_ratios,
+    all_ratios,
+)
 
 __all__ = [
     "Company",
@@ -27,6 +34,10 @@ __all__ = [
     "income_statement",
     "RatioResult",
     "liquidity_ratios",
+    "profitability_ratios",
+    "leverage_ratios",
+    "efficiency_ratios",
+    "all_ratios",
 ]
 
 __version__ = "0.1.0"

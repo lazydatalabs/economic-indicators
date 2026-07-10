@@ -2,7 +2,7 @@
 
     finlit describe APD              # 2-quarter P&L with a definition on every line
     finlit describe XOM --quarters 4
-    finlit ratios APD                # liquidity ratios, explained
+    finlit ratios APD                # liquidity + profitability + leverage + efficiency
     finlit export APD --out ./data   # tidy CSVs for Tableau
     finlit glossary                  # just the vocabulary
 """
@@ -17,7 +17,7 @@ from typing import Optional
 from .concepts import INCOME_STATEMENT, BALANCE_SHEET
 from .edgar import EdgarError, fetch_company
 from .export import write_ratios_csv, write_statement_csv
-from .ratios import liquidity_ratios
+from .ratios import all_ratios
 from .statements import IncomeStatement, income_statement
 
 
@@ -49,9 +49,21 @@ def _print_statement(stmt: IncomeStatement) -> None:
         print(f"    ↳ {line.definition}")
 
 
+_CATEGORY_BLURB = {
+    "Liquidity": "can it pay its near-term bills? (from the balance sheet)",
+    "Profitability": "how much of each sales dollar becomes profit?",
+    "Leverage": "how much debt, and can it cover the interest?",
+    "Efficiency": "how much sales per dollar of assets/inventory?",
+}
+
+
 def _print_ratios(stmt: IncomeStatement) -> None:
-    print("\nLIQUIDITY — can it pay its near-term bills? (from the balance sheet)")
-    for ratio in liquidity_ratios(stmt):
+    current_category = None
+    for ratio in all_ratios(stmt):
+        if ratio.category != current_category:
+            current_category = ratio.category
+            blurb = _CATEGORY_BLURB.get(current_category, "")
+            print(f"\n{current_category.upper()} — {blurb}")
         print(f"\n  {ratio.name}   [{ratio.formula}]")
         print(f"      {ratio.definition}")
         for period in stmt.periods:
@@ -82,7 +94,7 @@ def _cmd_export(args: argparse.Namespace) -> int:
     with open(stmt_path, "w", newline="") as fh:
         n1 = write_statement_csv(stmt, fh)
     with open(ratios_path, "w", newline="") as fh:
-        n2 = write_ratios_csv(stmt, liquidity_ratios(stmt), fh)
+        n2 = write_ratios_csv(stmt, all_ratios(stmt), fh)
     print(f"Wrote {n1} statement rows -> {stmt_path}")
     print(f"Wrote {n2} ratio rows     -> {ratios_path}")
     print("Both are tidy/long CSVs — open directly in Tableau.")
@@ -116,7 +128,7 @@ def main(argv: Optional[list] = None) -> int:
     d.add_argument("--no-ratios", action="store_true", help="Statement only")
     d.set_defaults(func=_cmd_describe)
 
-    r = sub.add_parser("ratios", help="Just the liquidity ratios, explained")
+    r = sub.add_parser("ratios", help="All financial ratios, explained")
     add_ticker(r)
     r.set_defaults(func=_cmd_ratios)
 

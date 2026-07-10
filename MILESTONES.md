@@ -12,13 +12,14 @@ learning on its own. Check items off as they land.
 - [x] `finlit describe | ratios | export | glossary` CLI
 - [x] Offline test suite (fixture-based, no network)
 
-## 🔜 Milestone 2 — More ratios & margins
+## ✅ Milestone 2 — More ratios & margins (shipped)
 
-- [ ] Profitability: gross / operating / net **margins**, ROE, ROA
-- [ ] Leverage: debt-to-equity, interest coverage
-- [ ] Efficiency: asset turnover, inventory turnover
-- [ ] Each with formula, definition, and a plain reading (as with liquidity)
-- [ ] Pull the balance-sheet + cash-flow concepts these need
+- [x] Profitability: gross / operating / net **margins**, ROE, ROA
+- [x] Leverage: debt-to-equity, interest coverage
+- [x] Efficiency: asset turnover, inventory turnover
+- [x] Each with formula, definition, and a plain reading (as with liquidity)
+- [x] Pull the balance-sheet concepts these need (assets, liabilities, equity)
+- [x] Ratios grouped by category in the CLI and in the Tableau CSV export
 
 ## 📈 Milestone 3 — Trends & patterns
 

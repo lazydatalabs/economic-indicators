@@ -45,7 +45,7 @@ def write_ratios_csv(stmt: IncomeStatement, ratios: List[RatioResult], fh: TextI
     """Write computed ratios in tidy form. Returns rows written."""
     writer = csv.writer(fh)
     writer.writerow(
-        ["ticker", "company", "ratio", "formula",
+        ["ticker", "company", "category", "ratio", "formula",
          "definition", "period_end", "value", "reading"]
     )
     rows = 0
@@ -55,9 +55,9 @@ def write_ratios_csv(stmt: IncomeStatement, ratios: List[RatioResult], fh: TextI
             if value is None:
                 continue
             writer.writerow([
-                stmt.company.ticker, stmt.company.name, ratio.name, ratio.formula,
-                ratio.definition, period.isoformat(), f"{value:.4f}",
-                ratio.reading(period),
+                stmt.company.ticker, stmt.company.name, ratio.category,
+                ratio.name, ratio.formula, ratio.definition,
+                period.isoformat(), f"{value:.4f}", ratio.reading(period),
             ])
             rows += 1
     return rows
