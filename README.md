@@ -46,6 +46,7 @@ finlit describe LIN --quarters 4 # Linde, last 4 quarters
 finlit ratios APD                # all four ratio families, explained
 finlit trends APD --quarters 8   # QoQ growth per line + notable moves
 finlit trends APD --yoy          # year-over-year instead
+finlit forecast APD --ahead 2    # naive trailing-growth projection (educational)
 finlit export APD --out ./data   # tidy CSVs (statements, ratios, growth) for Tableau
 finlit glossary                  # print the term definitions on their own
 ```
@@ -98,12 +99,11 @@ against public macro sources (FRED, BLS, EIA, DOT), is how you get there.
 
 Likely next milestones (see `MILESTONES.md`):
 
-1. ✅ **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency. *(done)*
-2. **Trends & patterns** — quarter-over-quarter and year-over-year growth,
-   flagged automatically.
-3. **Simple forecasts** — clearly-labelled, naive trailing-growth projections
+1. ✅ **More ratios** — profitability (margins, ROE/ROA), leverage, efficiency.
+2. ✅ **Trends & patterns** — QoQ / YoY growth per line, flagged automatically.
+3. ✅ **Simple forecasts** — clearly-labelled, naive trailing-growth projections
    (for learning what a forecast *is*, not for trading).
-4. **Peer comparison** — line up several companies in a sector side by side.
+4. **Peer comparison** — line up several companies in a sector side by side. *(next)*
 
 ## Development
 

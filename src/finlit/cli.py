@@ -5,6 +5,7 @@
     finlit ratios APD                # liquidity + profitability + leverage + efficiency
     finlit trends APD --quarters 8   # QoQ growth per line + notable moves
     finlit trends APD --yoy          # year-over-year instead
+    finlit forecast APD --ahead 2    # naive trailing-growth projection (educational)
     finlit export APD --out ./data   # tidy CSVs for Tableau
     finlit glossary                  # just the vocabulary
 """
@@ -18,7 +19,13 @@ from typing import Optional
 
 from .concepts import INCOME_STATEMENT, BALANCE_SHEET
 from .edgar import EdgarError, fetch_company
-from .export import write_growth_csv, write_ratios_csv, write_statement_csv
+from .export import (
+    write_forecast_csv,
+    write_growth_csv,
+    write_ratios_csv,
+    write_statement_csv,
+)
+from .forecast import naive_forecast
 from .ratios import all_ratios
 from .statements import IncomeStatement, income_statement
 from .trends import growth_for, key_lines, notable_moves
@@ -121,6 +128,38 @@ def _cmd_ratios(args: argparse.Namespace) -> int:
     return 0
 
 
+def _money(v: float) -> str:
+    return f"{v:,.0f}" if abs(v) >= 1000 else f"{v:.2f}"
+
+
+def _cmd_forecast(args: argparse.Namespace) -> int:
+    stmt = income_statement(fetch_company(args.ticker), quarters=args.history + 4)
+    fc = naive_forecast(stmt, key=args.metric, steps=args.ahead, history=args.history)
+    print(f"\n{stmt.company.name}  ({stmt.company.ticker})")
+    print(f"\nFORECAST — {fc.label}  ({fc.method}, educational)")
+    if not fc.ok:
+        print("  Not enough quarterly history to project. Try a different metric/ticker.")
+        return 0
+    rates = ", ".join(f"{r * 100:+.1f}%" for r in fc.growth_rates)
+    print(f"  Based on last {fc.window} QoQ growth rate(s): [{rates}]")
+    print(f"  Average growth {fc.mean_growth * 100:+.1f}%  (±{fc.sd_growth * 100:.1f}% 1 s.d.)")
+    print(f"  Last actual {fc.last_period.isoformat()}:  ${_money(fc.last_actual)}")
+    print("\n  Projected (point [low – high], band = ±1 s.d. of past growth):")
+    for p in fc.projections:
+        print(f"    Q+{p.step} (~{p.period_end.isoformat()}):  "
+              f"${_money(p.point)}   [${_money(p.low)} – ${_money(p.high)}]")
+    print(f"\n  ⚠ {fc.note}")
+
+    if args.out:
+        os.makedirs(args.out, exist_ok=True)
+        line = next(l for l in stmt.lines if l.concept.key == args.metric)
+        path = os.path.join(args.out, f"{stmt.company.ticker.lower()}_{args.metric}_forecast.csv")
+        with open(path, "w", newline="") as fh:
+            n = write_forecast_csv(stmt, fc, line, fh)
+        print(f"\n  Wrote {n} rows (actuals + forecast) -> {path}")
+    return 0
+
+
 def _cmd_export(args: argparse.Namespace) -> int:
     stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
     os.makedirs(args.out, exist_ok=True)
@@ -177,6 +216,16 @@ def main(argv: Optional[list] = None) -> int:
     t.add_argument("--yoy", action="store_true",
                    help="Show year-over-year growth instead of quarter-over-quarter")
     t.set_defaults(func=_cmd_trends)
+
+    f = sub.add_parser("forecast", help="Naive trailing-growth projection (educational)")
+    f.add_argument("ticker", help="Stock ticker, e.g. APD, LIN")
+    f.add_argument("--metric", default="revenue",
+                   help="Which P&L line to project (default: revenue; e.g. net_income)")
+    f.add_argument("--ahead", type=int, default=1, help="Quarters ahead (default 1)")
+    f.add_argument("--history", type=int, default=4,
+                   help="Trailing quarters of growth to average (default 4)")
+    f.add_argument("--out", help="Also write a fan-chart CSV to this directory")
+    f.set_defaults(func=_cmd_forecast)
 
     e = sub.add_parser("export", help="Write tidy CSVs for Tableau")
     add_ticker(e)

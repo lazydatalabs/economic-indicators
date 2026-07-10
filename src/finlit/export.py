@@ -14,8 +14,9 @@ from __future__ import annotations
 import csv
 from typing import List, TextIO
 
+from .forecast import Forecast
 from .ratios import RatioResult
-from .statements import IncomeStatement
+from .statements import IncomeStatement, StatementLine
 from .trends import growth_rows
 
 
@@ -67,6 +68,34 @@ def write_growth_csv(stmt: IncomeStatement, fh: TextIO) -> int:
                 "" if y is None else f"{y:.6f}",
             ])
             rows += 1
+    return rows
+
+
+def write_forecast_csv(stmt: IncomeStatement, forecast: Forecast,
+                       line: StatementLine, fh: TextIO) -> int:
+    """Write actuals + the projected band in tidy form (a fan chart in Tableau).
+
+    `kind` is 'actual' or 'forecast'; low/high are blank for actuals.
+    """
+    writer = csv.writer(fh)
+    writer.writerow(
+        ["ticker", "company", "metric", "period_end",
+         "kind", "value", "low", "high"]
+    )
+    rows = 0
+    for period in sorted(line.values):
+        writer.writerow([
+            stmt.company.ticker, stmt.company.name, forecast.label,
+            period.isoformat(), "actual", f"{line.values[period]:.4f}", "", "",
+        ])
+        rows += 1
+    for p in forecast.projections:
+        writer.writerow([
+            stmt.company.ticker, stmt.company.name, forecast.label,
+            p.period_end.isoformat(), "forecast",
+            f"{p.point:.4f}", f"{p.low:.4f}", f"{p.high:.4f}",
+        ])
+        rows += 1
     return rows
 
 

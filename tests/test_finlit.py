@@ -18,6 +18,7 @@ from finlit.ratios import (
 )
 from finlit import export
 from finlit import trends
+from finlit import forecast
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "sample_companyfacts.json")
 
@@ -214,6 +215,48 @@ def test_margin_flag_fires_when_both_quarters_profitable():
     stmt = _stmt_with({p0: 100.0, p1: 100.0}, {p0: 25.0, p1: 20.0}, [p0, p1])
     moves = trends.notable_moves(stmt)
     assert any("margin expanded" in m.lower() for m in moves)
+
+
+def test_forecast_rolls_average_growth_forward(company):
+    # Fixture revenue 500M -> 550M is +10% QoQ; one rate, so band collapses to point.
+    stmt = income_statement(company, quarters=2)
+    fc = forecast.naive_forecast(stmt, key="revenue", steps=1, history=4)
+    assert fc.ok
+    assert fc.projections[0].point == pytest.approx(550_000_000 * 1.10, rel=1e-6)
+    assert fc.sd_growth == 0.0
+    assert fc.projections[0].low == fc.projections[0].high  # no spread from one rate
+
+
+def test_forecast_band_widens_with_variable_growth():
+    p = [date(2024, 3, 31), date(2024, 6, 30), date(2024, 9, 30)]
+    # +20% then 0%: mean +10%, non-zero s.d., so low < point < high.
+    stmt = _stmt_with({p[0]: 100.0, p[1]: 120.0, p[2]: 120.0},
+                      {p[0]: 10.0, p[1]: 10.0, p[2]: 10.0}, list(reversed(p)))
+    fc = forecast.naive_forecast(stmt, key="revenue", steps=1, history=4)
+    assert fc.sd_growth > 0
+    assert fc.projections[0].low < fc.projections[0].point < fc.projections[0].high
+
+
+def test_forecast_without_history_is_not_ok(company):
+    # R&D isn't in the fixture, so there's nothing to project.
+    stmt = income_statement(company, quarters=2)
+    fc = forecast.naive_forecast(stmt, key="rd_expense")
+    assert not fc.ok
+    assert fc.projections == []
+
+
+def test_forecast_csv_has_actual_and_forecast_rows(company, tmp_path):
+    stmt = income_statement(company, quarters=2)
+    fc = forecast.naive_forecast(stmt, key="revenue", steps=2)
+    line = next(l for l in stmt.lines if l.concept.key == "revenue")
+    out = tmp_path / "f.csv"
+    with open(out, "w", newline="") as fh:
+        export.write_forecast_csv(stmt, fc, line, fh)
+    body = out.read_text().splitlines()
+    assert body[0].split(",") == ["ticker", "company", "metric", "period_end",
+                                  "kind", "value", "low", "high"]
+    kinds = {row.split(",")[4] for row in body[1:]}
+    assert kinds == {"actual", "forecast"}
 
 
 def test_missing_data_yields_none_not_crash(company):

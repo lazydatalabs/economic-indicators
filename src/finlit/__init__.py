@@ -26,6 +26,7 @@ from .ratios import (
     all_ratios,
 )
 from .trends import growth_for, notable_moves
+from .forecast import Forecast, naive_forecast
 
 __all__ = [
     "Company",
@@ -41,6 +42,8 @@ __all__ = [
     "all_ratios",
     "growth_for",
     "notable_moves",
+    "Forecast",
+    "naive_forecast",
 ]
 
 __version__ = "0.1.0"

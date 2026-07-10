@@ -29,11 +29,14 @@ learning on its own. Check items off as they land.
 - [x] Growth CSV export (`*_growth.csv`) for Tableau trajectory charts
 - [x] Honest guards: growth off a loss base declines rather than printing a nonsense sign
 
-## 🔮 Milestone 4 — Simple forecasts
+## ✅ Milestone 4 — Simple forecasts (shipped)
 
-- [ ] Naive trailing-growth projection of revenue / net income
-- [ ] Clearly labelled **educational, not investment advice**
-- [ ] Show the assumptions and the error band, not just a point estimate
+- [x] Naive trailing-growth projection of any P&L line (revenue, net income, …)
+- [x] Clearly labelled **educational, not investment advice**
+- [x] Shows the assumptions (rates used, mean, s.d.) and a ±1 s.d. error band,
+  not just a point estimate; band fans out over the horizon
+- [x] `finlit forecast TICKER [--metric] [--ahead N] [--history K]`
+- [x] Optional fan-chart CSV export (`--out`) for Tableau
 
 ## 🏢 Milestone 5 — Peer & sector comparison
 
