@@ -42,9 +42,11 @@ cp .env.example .env      # then edit .env; it is gitignored, never committed
 
 ```bash
 finlit describe APD              # 2-quarter annotated P&L + ratios
-finlit describe XOM --quarters 4 # ExxonMobil, last 4 quarters
+finlit describe LIN --quarters 4 # Linde, last 4 quarters
 finlit ratios APD                # all four ratio families, explained
-finlit export APD --out ./data   # write apd_statements.csv + apd_ratios.csv for Tableau
+finlit trends APD --quarters 8   # QoQ growth per line + notable moves
+finlit trends APD --yoy          # year-over-year instead
+finlit export APD --out ./data   # tidy CSVs (statements, ratios, growth) for Tableau
 finlit glossary                  # print the term definitions on their own
 ```
 
@@ -66,9 +68,15 @@ for ratio in liquidity_ratios(pnl):
 Most **pure-play** helium juniors (Royal Helium, First Helium, Avanti, Renergen,
 Desert Mountain) file on the TSXV / ASX / JSE — **not** the SEC — so they aren't
 in EDGAR's structured feed. The SEC-filed names with a real helium business are
-the diversified ones: **Air Products (APD)**, **Linde (LIN)**, and **ExxonMobil
-(XOM)** (which runs the large LaBarge, WY helium facility). The tool works for
-any ticker, so if you have a specific SEC-registered filer in mind, point it there.
+the diversified ones: **Air Products (APD)** and **Linde (LIN)**. The tool works
+for any ticker, so if you have a specific SEC-registered filer in mind, point it there.
+
+> ⚠️ **A ticker gotcha worth knowing:** EDGAR's ticker file maps a symbol to
+> whatever entity currently claims it, which isn't always the operating company.
+> `XOM`, for example, now resolves to *ExxonMobil Holdings Corp* — a holding
+> entity with no XBRL financials — rather than the operating company, so
+> `finlit describe XOM` comes back empty. When a well-known ticker returns no
+> data, this is usually why.
 
 ## Project layout
 

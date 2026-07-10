@@ -25,6 +25,7 @@ from .ratios import (
     efficiency_ratios,
     all_ratios,
 )
+from .trends import growth_for, notable_moves
 
 __all__ = [
     "Company",
@@ -38,6 +39,8 @@ __all__ = [
     "leverage_ratios",
     "efficiency_ratios",
     "all_ratios",
+    "growth_for",
+    "notable_moves",
 ]
 
 __version__ = "0.1.0"

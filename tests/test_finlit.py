@@ -17,6 +17,7 @@ from finlit.ratios import (
     all_ratios,
 )
 from finlit import export
+from finlit import trends
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "sample_companyfacts.json")
 
@@ -147,6 +148,72 @@ def test_real_env_overrides_dotenv(tmp_path, monkeypatch):
     (tmp_path / ".env").write_text('FINLIT_USER_AGENT="Dotenv dotenv@example.com"\n')
     monkeypatch.chdir(tmp_path)
     assert edgar._user_agent() == "Real real@example.com"
+
+
+def test_qoq_growth_matches_by_date():
+    periods = [date(2024, 6, 30), date(2024, 3, 31)]
+    values = {date(2024, 6, 30): 110.0, date(2024, 3, 31): 100.0}
+    g = trends.line_growth(values, periods, trends._QOQ)
+    assert g[date(2024, 6, 30)] == pytest.approx(0.10)
+    assert g[date(2024, 3, 31)] is None  # nothing a quarter before the oldest
+
+
+def test_yoy_growth_matches_year_ago():
+    periods = [date(2025, 3, 31), date(2024, 3, 31)]
+    values = {date(2025, 3, 31): 120.0, date(2024, 3, 31): 100.0}
+    g = trends.line_growth(values, periods, trends._YOY)
+    assert g[date(2025, 3, 31)] == pytest.approx(0.20)
+
+
+def test_growth_declines_on_negative_base():
+    # Growth off a prior loss isn't a meaningful %, so it must be None, not a sign.
+    periods = [date(2024, 6, 30), date(2024, 3, 31)]
+    values = {date(2024, 6, 30): 50.0, date(2024, 3, 31): -10.0}
+    g = trends.line_growth(values, periods, trends._QOQ)
+    assert g[date(2024, 6, 30)] is None
+
+
+def test_notable_moves_flags_revenue(company):
+    # Fixture revenue rises 500M -> 550M QoQ, so a revenue move should be flagged.
+    stmt = income_statement(company, quarters=2)
+    moves = trends.notable_moves(stmt)
+    assert any("Revenue" in m for m in moves)
+
+
+def test_growth_csv_columns(company, tmp_path):
+    stmt = income_statement(company, quarters=2)
+    out = tmp_path / "g.csv"
+    with open(out, "w", newline="") as fh:
+        export.write_growth_csv(stmt, fh)
+    header = out.read_text().splitlines()[0].split(",")
+    assert header == ["ticker", "company", "line_item",
+                      "period_end", "value", "qoq_growth", "yoy_growth"]
+
+
+def _stmt_with(rev, ni, periods):
+    """Build a minimal IncomeStatement with just revenue + net income lines."""
+    from finlit.statements import IncomeStatement, StatementLine
+    from finlit.concepts import INCOME_STATEMENT
+    by_key = {c.key: c for c in INCOME_STATEMENT}
+    lines = [StatementLine(by_key["revenue"], rev),
+             StatementLine(by_key["net_income"], ni)]
+    return IncomeStatement(Company("T", 1, "Test Co", {}), periods, lines, [])
+
+
+def test_margin_flag_suppressed_when_base_is_a_loss():
+    # Profit now vs a loss a year ago: "expanded Npp" would be misleading, so skip it.
+    p0, p1 = date(2026, 3, 31), date(2025, 3, 31)
+    stmt = _stmt_with({p0: 100.0, p1: 100.0}, {p0: 20.0, p1: -30.0}, [p0, p1])
+    moves = trends.notable_moves(stmt)
+    assert not any("margin" in m.lower() for m in moves)
+    assert any("profit" in m.lower() for m in moves)  # told as a profit/loss swing
+
+
+def test_margin_flag_fires_when_both_quarters_profitable():
+    p0, p1 = date(2026, 3, 31), date(2025, 3, 31)
+    stmt = _stmt_with({p0: 100.0, p1: 100.0}, {p0: 25.0, p1: 20.0}, [p0, p1])
+    moves = trends.notable_moves(stmt)
+    assert any("margin expanded" in m.lower() for m in moves)
 
 
 def test_missing_data_yields_none_not_crash(company):

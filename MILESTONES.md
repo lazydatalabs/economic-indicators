@@ -21,11 +21,13 @@ learning on its own. Check items off as they land.
 - [x] Pull the balance-sheet concepts these need (assets, liabilities, equity)
 - [x] Ratios grouped by category in the CLI and in the Tableau CSV export
 
-## 📈 Milestone 3 — Trends & patterns
+## ✅ Milestone 3 — Trends & patterns (shipped)
 
-- [ ] Quarter-over-quarter and year-over-year growth per line
-- [ ] Auto-flag notable moves (margin compression, revenue acceleration, etc.)
-- [ ] Longer history (`--quarters 8/12`) with a compact trend view
+- [x] Quarter-over-quarter and year-over-year growth per line (date-matched)
+- [x] Auto-flag notable moves (revenue accel/decel, margin compression, profit/loss swing)
+- [x] Longer history (`--quarters 8/12`) with a compact `finlit trends` view
+- [x] Growth CSV export (`*_growth.csv`) for Tableau trajectory charts
+- [x] Honest guards: growth off a loss base declines rather than printing a nonsense sign
 
 ## 🔮 Milestone 4 — Simple forecasts
 

@@ -16,6 +16,7 @@ from typing import List, TextIO
 
 from .ratios import RatioResult
 from .statements import IncomeStatement
+from .trends import growth_rows
 
 
 def write_statement_csv(stmt: IncomeStatement, fh: TextIO) -> int:
@@ -38,6 +39,34 @@ def write_statement_csv(stmt: IncomeStatement, fh: TextIO) -> int:
                         period.isoformat(), f"{line.values[period]:.4f}",
                     ])
                     rows += 1
+    return rows
+
+
+def write_growth_csv(stmt: IncomeStatement, fh: TextIO) -> int:
+    """Write per-line QoQ and YoY growth in tidy form. Returns rows written.
+
+    One row per (line item, period) with both growth views as columns — ideal for
+    a Tableau trend/trajectory chart.
+    """
+    writer = csv.writer(fh)
+    writer.writerow(
+        ["ticker", "company", "line_item",
+         "period_end", "value", "qoq_growth", "yoy_growth"]
+    )
+    rows = 0
+    for line, qoq, yoy in growth_rows(stmt):
+        for period in stmt.periods:
+            if period not in line.values:
+                continue
+            q = qoq.get(period)
+            y = yoy.get(period)
+            writer.writerow([
+                stmt.company.ticker, stmt.company.name, line.label,
+                period.isoformat(), f"{line.values[period]:.4f}",
+                "" if q is None else f"{q:.6f}",
+                "" if y is None else f"{y:.6f}",
+            ])
+            rows += 1
     return rows
 
 

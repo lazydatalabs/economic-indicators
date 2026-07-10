@@ -1,8 +1,10 @@
 """The `finlit` command line — the learning surface.
 
     finlit describe APD              # 2-quarter P&L with a definition on every line
-    finlit describe XOM --quarters 4
+    finlit describe LIN --quarters 4
     finlit ratios APD                # liquidity + profitability + leverage + efficiency
+    finlit trends APD --quarters 8   # QoQ growth per line + notable moves
+    finlit trends APD --yoy          # year-over-year instead
     finlit export APD --out ./data   # tidy CSVs for Tableau
     finlit glossary                  # just the vocabulary
 """
@@ -16,9 +18,10 @@ from typing import Optional
 
 from .concepts import INCOME_STATEMENT, BALANCE_SHEET
 from .edgar import EdgarError, fetch_company
-from .export import write_ratios_csv, write_statement_csv
+from .export import write_growth_csv, write_ratios_csv, write_statement_csv
 from .ratios import all_ratios
 from .statements import IncomeStatement, income_statement
+from .trends import growth_for, key_lines, notable_moves
 
 
 _LABEL_W = 32   # width of the line-item label column
@@ -70,6 +73,39 @@ def _print_ratios(stmt: IncomeStatement) -> None:
             print(f"        {period.isoformat()}:  {ratio.reading(period)}")
 
 
+def _fmt_pct(v: Optional[float]) -> str:
+    return f"{'—':>9}" if v is None else f"{v * 100:>+8.1f}%"
+
+
+def _print_trends(stmt: IncomeStatement, mode: str) -> None:
+    lines = key_lines(stmt)
+    label = "year-over-year (YoY)" if mode == "yoy" else "quarter-over-quarter (QoQ)"
+    print(f"\nTREND — growth {label}, newest first")
+    if len(stmt.periods) < 2:
+        print("  Need at least two quarters to compute growth (try --quarters 8).")
+        return
+    header = f"  {'period':<12}" + "".join(f"{l.label[:9]:>10}" for l in lines)
+    print(header)
+    print("  " + "-" * (12 + 10 * len(lines)))
+    growths = {l.concept.key: growth_for(l, stmt.periods, mode) for l in lines}
+    for p in stmt.periods:
+        cells = "".join(f"{_fmt_pct(growths[l.concept.key].get(p)):>10}" for l in lines)
+        print(f"  {p.isoformat():<12}{cells}")
+
+    moves = notable_moves(stmt)
+    if moves:
+        print("\nNOTABLE MOVES")
+        for m in moves:
+            print(f"  • {m}")
+
+
+def _cmd_trends(args: argparse.Namespace) -> int:
+    stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
+    print(f"\n{stmt.company.name}  ({stmt.company.ticker})")
+    _print_trends(stmt, mode="yoy" if args.yoy else "qoq")
+    return 0
+
+
 def _cmd_describe(args: argparse.Namespace) -> int:
     stmt = income_statement(fetch_company(args.ticker), quarters=args.quarters)
     _print_statement(stmt)
@@ -91,13 +127,17 @@ def _cmd_export(args: argparse.Namespace) -> int:
     base = stmt.company.ticker.lower()
     stmt_path = os.path.join(args.out, f"{base}_statements.csv")
     ratios_path = os.path.join(args.out, f"{base}_ratios.csv")
+    growth_path = os.path.join(args.out, f"{base}_growth.csv")
     with open(stmt_path, "w", newline="") as fh:
         n1 = write_statement_csv(stmt, fh)
     with open(ratios_path, "w", newline="") as fh:
         n2 = write_ratios_csv(stmt, all_ratios(stmt), fh)
+    with open(growth_path, "w", newline="") as fh:
+        n3 = write_growth_csv(stmt, fh)
     print(f"Wrote {n1} statement rows -> {stmt_path}")
     print(f"Wrote {n2} ratio rows     -> {ratios_path}")
-    print("Both are tidy/long CSVs — open directly in Tableau.")
+    print(f"Wrote {n3} growth rows    -> {growth_path}")
+    print("All three are tidy/long CSVs — open directly in Tableau.")
     return 0
 
 
@@ -119,7 +159,7 @@ def main(argv: Optional[list] = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     def add_ticker(p, quarters_default=2):
-        p.add_argument("ticker", help="Stock ticker, e.g. APD, LIN, XOM")
+        p.add_argument("ticker", help="Stock ticker, e.g. APD, LIN")
         p.add_argument("-q", "--quarters", type=int, default=quarters_default,
                        help="How many recent quarters (default %(default)s)")
 
@@ -131,6 +171,12 @@ def main(argv: Optional[list] = None) -> int:
     r = sub.add_parser("ratios", help="All financial ratios, explained")
     add_ticker(r)
     r.set_defaults(func=_cmd_ratios)
+
+    t = sub.add_parser("trends", help="QoQ / YoY growth per line + notable moves")
+    add_ticker(t, quarters_default=8)  # trends want more history
+    t.add_argument("--yoy", action="store_true",
+                   help="Show year-over-year growth instead of quarter-over-quarter")
+    t.set_defaults(func=_cmd_trends)
 
     e = sub.add_parser("export", help="Write tidy CSVs for Tableau")
     add_ticker(e)
